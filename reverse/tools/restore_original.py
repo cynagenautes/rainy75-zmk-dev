@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.9"
+# dependencies = ["pyserial>=3.5; sys_platform == 'win32'"]
+# ///
 """
 Write firmware to Wobkey Rainy 75 Pro via mcumgr SMP serial (flash_mgmt).
 
@@ -8,16 +12,19 @@ command that triggers the RAM trampoline to erase+copy+reset.
 Uses a custom mcumgr group (ID 64) with raw flash erase/write/read/commit.
 Requires firmware built with CONFIG_FLASH_MGMT=y.
 
-Zero external dependencies — uses only Python stdlib.
+Linux and macOS: Python stdlib only (termios). Windows: pyserial, which
+`uv run restore_original.py ...` installs from the script header.
 
 Usage:
     python3 restore_original.py firmware.bin --port /dev/ttyACM0    # Write firmware
+    uv run restore_original.py firmware.bin --port COM5             # Windows
     python3 restore_original.py firmware.bin --port /dev/ttyACM0 --no-verify
     python3 restore_original.py --read 0x0 256 --port /dev/ttyACM0  # Read flash region
     python3 restore_original.py --info firmware.bin           # Show firmware info
 
 Requirements:
-    Linux with CDC ACM support (/dev/ttyACM0)
+    CDC ACM serial port: /dev/ttyACM0 (Linux), /dev/cu.usbmodem* (macOS),
+    COMn (Windows 10+, usbser.sys binds by itself)
     Firmware with CONFIG_FLASH_MGMT=y running on keyboard
 """
 
@@ -28,7 +35,11 @@ import argparse
 import time
 import base64
 import binascii
-import termios
+
+try:
+    import termios
+except ImportError:  # Windows: SMPClient uses pyserial instead
+    termios = None
 
 # --------------------------------------------------------------------------
 # Minimal CBOR encoder/decoder (RFC 8949 subset: uint, bstr, tstr, map)
@@ -260,14 +271,25 @@ def smp_serial_decode(data):
 # --------------------------------------------------------------------------
 
 class SMPClient:
+    """SMP over the CDC ACM port: termios where it exists, else pyserial.
+
+    The termios path (Linux, macOS) keeps `fd` as a raw descriptor, which
+    rainy75_dfu.py writes to directly; the pyserial path (Windows) keeps
+    `fd` None and `ser` open.
+    """
+
     def __init__(self, port):
         self.port = port
         self.seq = 0
         self.fd = None
+        self.ser = None
         self._rxbuf = bytearray()
 
     def open(self):
         """Open serial port for SMP communication."""
+        if termios is None:
+            self._open_pyserial()
+            return
         self.fd = os.open(self.port, os.O_RDWR | os.O_NOCTTY)
         # Configure raw mode
         attrs = termios.tcgetattr(self.fd)
@@ -281,10 +303,50 @@ class SMPClient:
         termios.tcflush(self.fd, termios.TCIOFLUSH)
         self._rxbuf.clear()
 
+    def _open_pyserial(self):
+        try:
+            import serial
+        except ImportError:
+            raise SystemExit("ERROR: the pyserial package is missing. Run this "
+                             "script with `uv run`, or install pyserial.")
+        try:
+            # The baud rate means nothing on CDC ACM. DTR is asserted on open
+            # as with termios. A short read timeout: _read_line polls.
+            self.ser = serial.Serial(self.port, 115200, timeout=0.05,
+                                     write_timeout=5)
+        except serial.SerialException as e:
+            raise SystemExit(
+                f"ERROR: cannot open {self.port}: {e}\n"
+                "A COM port has one user at a time: close the config page, "
+                "ZMK Studio and serial terminals, then try again.")
+        self.ser.reset_input_buffer()
+        self._rxbuf.clear()
+
     def close(self):
+        if self.ser is not None:
+            self.ser.close()
+            self.ser = None
         if self.fd is not None:
             os.close(self.fd)
             self.fd = None
+
+    def _write(self, data):
+        if self.ser is not None:
+            self.ser.write(data)
+        else:
+            os.write(self.fd, data)
+
+    def _read_some(self):
+        """Bytes now available (b'' if none; pyserial waits up to 50 ms)."""
+        if self.ser is not None:
+            return self.ser.read(max(1, self.ser.in_waiting))
+        return os.read(self.fd, 1024)
+
+    def _flush_input(self):
+        if self.ser is not None:
+            self.ser.reset_input_buffer()
+        else:
+            termios.tcflush(self.fd, termios.TCIFLUSH)
 
     def _read_line(self, timeout_s=5.0):
         """Read one line (ending with \\n) from serial, preserving leftover."""
@@ -298,7 +360,7 @@ class SMPClient:
                 return line
             # Read more data
             try:
-                chunk = os.read(self.fd, 1024)
+                chunk = self._read_some()
             except OSError:
                 chunk = b''
             if chunk:
@@ -361,10 +423,10 @@ class SMPClient:
         for attempt in range(1 + retries):
             # Flush pending rx data (log output)
             self._rxbuf.clear()
-            termios.tcflush(self.fd, termios.TCIFLUSH)
+            self._flush_input()
 
             for frame in frames:
-                os.write(self.fd, frame)
+                self._write(frame)
 
             try:
                 resp_raw = self._read_response(timeout_s=timeout_s)
@@ -446,7 +508,7 @@ class SMPClient:
         )
         self.seq = (self.seq + 1) & 0xFF
         for frame in frames:
-            os.write(self.fd, frame)
+            self._write(frame)
         # Don't wait for response — device reboots immediately
 
 
@@ -608,7 +670,8 @@ def main():
     # the keyboard may not identify itself as a Rainy 75 either, so it cannot
     # be found by name; the port has to be named.
     parser.add_argument('--port',
-                        help='Serial port of the keyboard (required for --read and writes)')
+                        help='Serial port of the keyboard, e.g. /dev/ttyACM0 or COM5 '
+                             '(required for --read and writes)')
     parser.add_argument('--no-verify', action='store_true',
                         help='Skip read-back verification')
     parser.add_argument('--info', action='store_true',
@@ -620,7 +683,7 @@ def main():
     args = parser.parse_args()
     if (args.read or (args.firmware and not args.info)) and not args.port:
         parser.error("--port is required: name the keyboard's serial device "
-                     "(e.g. /dev/ttyACM0, /dev/cu.usbmodem...)")
+                     "(e.g. /dev/ttyACM0, /dev/cu.usbmodem..., COM5)")
 
     # Read-only flash read mode
     if args.read:
@@ -698,7 +761,7 @@ def main():
             print("Flash complete. Device is resetting.")
         else:
             print("\nFlash FAILED. Staging area may contain partial data.")
-            print("The running firmware is NOT affected — safe to retry.")
+            print("The running firmware is NOT affected - safe to retry.")
             sys.exit(1)
     finally:
         client.close()

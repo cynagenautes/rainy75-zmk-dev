@@ -9,8 +9,9 @@ and how to build it yourself.
 >   no special hardware needed. This repo can't ship it (it's proprietary).
 > - If a flash goes wrong and USB stops enumerating, recovery needs a hardware
 >   Telink burning board over the SWS pads — see [docs/recovery.md](docs/recovery.md).
-> - These instructions are for **Linux**. macOS/Windows aren't covered (the helper
->   scripts are bash + `mcumgr`).
+> - These instructions are for **Linux**. On **Windows**, install and restore work with
+>   `install_zmk.py` (no WSL, no driver change): see [Windows](#windows-install_zmkpy).
+>   Building and updating an already-ZMK keyboard stay Linux (and macOS) only.
 
 ---
 
@@ -104,6 +105,39 @@ Non-interactive / custom images:
 
 If `/dev/ttyACM0` is taken or the port differs, set `SERIAL_PORT=/dev/ttyACM1 ./install_zmk.sh`.
 
+### Windows (`install_zmk.py`)
+
+The same two stages in Python, for Windows 10/11 without WSL. It uses the drivers Windows
+already has (the HID driver for the stock OTA interface, `usbser.sys` for the CDC ACM
+port), so no Zadig and no admin rights. Not yet verified on Windows hardware: try the
+read-only checks below first.
+
+1. Install [uv](https://docs.astral.sh/uv/) (it fetches Python, `hidapi` and `pyserial`
+   by itself), and get this repository (`git clone`, or the ZIP).
+2. Download `rainy75-<layout>-bridge_ota.bin`, `rainy75-<layout>-combined.bin` and
+   `SHA256SUMS` from a GitHub release (or the `firmware-<layout>` artifact of an Actions
+   run) into one folder. The script checks the images against `SHA256SUMS`.
+3. Close the config page, ZMK Studio, VIA and the official updater (a COM port has one
+   user at a time), then in PowerShell in the repository folder:
+   ```powershell
+   uv run install_zmk.py --bridge C:\fw\rainy75-iso-bridge_ota.bin --zmk C:\fw\rainy75-iso-combined.bin
+   ```
+   The first time, Windows takes a few seconds to set up the bridge's and ZMK's serial
+   ports; the script waits up to 60 s for each.
+
+If it stops after stage 1 (the bridge, "Rainy 75 Bridge", is running), run the same
+command again: it goes on with stage 2. The script finds the port by USB ID and
+interface; with another ZMK keyboard plugged in, pass `--port COM5`.
+
+Read-only checks, nothing is written:
+```powershell
+uv run reverse/tools/ota_flasher.py --version                 # stock: answers the OTA interface
+uv run reverse/tools/restore_original.py --port COM5 --read 0x0 4   # bridge or ZMK: flash_mgmt
+```
+
+The script runs on Linux and macOS too (`uv run install_zmk.py`, defaults to the local
+build); `install_zmk.sh` stays the tested path there.
+
 ---
 
 ## 3. Go back to stock  (`./restore_stock.sh`)
@@ -119,6 +153,11 @@ Needs the stock image from [section 1](#1-back-up-your-stock-firmware-do-not-ski
 
 It writes the stock firmware to flash `0x0` via the ZMK `flash_mgmt` mcumgr group and
 resets. Your calibration + MAC at `0xFE000` are left untouched.
+
+Windows (see [above](#windows-install_zmkpy)):
+```powershell
+uv run install_zmk.py --restore C:\fw\firmware_ota.bin
+```
 
 ---
 

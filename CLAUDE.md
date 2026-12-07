@@ -95,6 +95,7 @@ modules/hal/hal_telink/          # Telink HAL (fetched by west, pinned in west.y
 bootloader/mcuboot/              # MCUboot v2.2.0 (fetched by west)
 install_zmk.sh                   # stock → ZMK one-command installer (OTA bridge + flash_mgmt)
 restore_stock.sh                 # ZMK → stock one-command restorer (flash_mgmt + reset)
+install_zmk.py                   # both in Python for Windows (no WSL): `uv run install_zmk.py [--restore FILE]`; hidapi + pyserial via PEP 723
 web/config/                      # config page: index.html (one file, CSP, under 100 KB; sections SMP+CBOR, USB, Bluetooth, model, demo, labels, UI), tests.js + test-node.mjs (Node) + test.html (browser, UI on ?demo)
 .github/workflows/pages.yml      # Node tests, then web/ to GitHub Pages on main; rainy75-config.html attached to every release
 build/zephyr/zmk.elf             # app build output (open controller: ~296 KB ROM, ~103 KB RAM; blob: ~320 KB ROM, ~83 KB RAM)
