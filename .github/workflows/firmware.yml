@@ -181,8 +181,8 @@ jobs:
             echo
             echo "| File | Use |"
             echo "|---|---|"
-            echo "| \`rainy75-<layout>-bridge_ota.bin\` | install stage 1: stock OTA (\`install_zmk.sh --bridge\`) |"
-            echo "| \`rainy75-<layout>-combined.bin\` | install stage 2: MCUboot + app (\`install_zmk.sh --zmk\`) |"
+            echo "| \`rainy75-<layout>-bridge_ota.bin\` | install stage 1: stock OTA (\`install_zmk.sh\` / \`install_zmk.py --bridge\`) |"
+            echo "| \`rainy75-<layout>-combined.bin\` | install stage 2: MCUboot + app (\`install_zmk.sh\` / \`install_zmk.py --zmk\`) |"
             echo "| \`rainy75-<layout>-zmk.signed.bin\` | update a keyboard running ZMK (\`rainy75_dfu.py upload FILE --test --reset\`) |"
             echo "| \`rainy75-<layout>-mcuboot.bin\` | MCUboot alone (already in combined) |"
             echo "| \`rainy75-config.html\` | config page for offline use (docs/config.md) |"
