@@ -253,5 +253,8 @@ Tests: `node web/config/test-node.mjs` (Node 18 or later) runs everything but th
 the UI, serve `web/` (`cd web && python3 -m http.server 8765`) and open
 `http://localhost:8765/config/test.html` in Chrome (the title shows PASS or FAIL). The
 workflow `.github/workflows/pages.yml` runs the Node tests, publishes `web/` on pushes to
-`main` and attaches the page to every release. The protocol the page speaks is in
+`main` and attaches the page to every release. Publishing needs GitHub Pages enabled in the
+repository settings (Pages, Source "GitHub Actions"); without it (a fork, or a private
+repository on a plan without Pages) the deploy is skipped with a notice and the run stays
+green. The protocol the page speaks is in
 [config-protocol.md](config-protocol.md).

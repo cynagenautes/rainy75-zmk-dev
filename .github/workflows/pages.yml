@@ -2,6 +2,9 @@
 # (https://scholzri.github.io/rainy75-zmk/config/) on pushes to main, and
 # attached to every published release as rainy75-config.html. Pages has to be
 # enabled once in the repository settings: Pages, Source "GitHub Actions".
+# Without it (e.g. a fork, or a private repository on a plan without Pages) the
+# deploy is skipped with a notice instead of failing; tests and the release
+# asset still run.
 name: Config page
 
 on:
@@ -30,9 +33,33 @@ jobs:
       - name: Size below 100000 bytes
         run: test "$(wc -c < web/config/index.html)" -lt 100000
 
-  deploy:
+  # configure-pages fails with "Get Pages site failed ... Not Found" when the
+  # repository has no Pages site; ask first and skip the deploy then.
+  pages-check:
     if: github.event_name != 'release'
-    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      pages: read
+    outputs:
+      enabled: ${{ steps.check.outputs.enabled }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if build=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type 2>/dev/null); then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+            if [ "$build" != workflow ]; then
+              echo "::warning::Pages builds from a branch ($build): set Source to \"GitHub Actions\" in Settings, Pages, or this deploy is not what gets served"
+            fi
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::GitHub Pages is not enabled for $GITHUB_REPOSITORY: deploy skipped (Settings, Pages, Source \"GitHub Actions\" to publish the page)"
+          fi
+
+  deploy:
+    if: github.event_name != 'release' && needs.pages-check.outputs.enabled == 'true'
+    needs: [test, pages-check]
     runs-on: ubuntu-latest
     permissions:
       contents: read
