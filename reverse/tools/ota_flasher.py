@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.9"
+# dependencies = ["hidapi>=0.14; sys_platform != 'linux'"]
+# ///
 """
 Telink TLSR9511 USB HID OTA Flasher for Wobkey Rainy 75 Pro ISO DE
 
@@ -6,7 +10,8 @@ Protocol reverse-engineered from the official .NET flasher
 (KM_USB_mode_ota_pc_v5.0.2 by YKQ).
 
 Usage:
-    python3 ota_flasher.py firmware.bin          # Flash firmware
+    python3 ota_flasher.py firmware.bin          # Flash firmware (Linux)
+    uv run ota_flasher.py firmware.bin           # Flash firmware (Windows, macOS, Linux)
     python3 ota_flasher.py --version             # Query firmware version
     python3 ota_flasher.py --info firmware.bin   # Show firmware info without flashing
     python3 ota_flasher.py --dry-run firmware.bin # Simulate OTA without sending
@@ -21,7 +26,12 @@ OTA Protocol (via USB HID Interface 2, Report ID 5, Usage Page 0xFFEF):
   - CRC16 polynomial: 0xA001 (reflected CRC-CCITT), init=0xFFFF
 
 Requirements:
-    Linux with hidraw support (no extra packages needed)
+    Linux: hidraw, Python stdlib only.
+    Windows / macOS: hidapi (`uv run` installs it from the script header).
+    On Windows the HID driver is the stock one: the vendor collection
+    (usage page 0xFFEF) is not owned by the OS like the keyboard and mouse
+    collections, so it opens without admin rights or a driver change.
+    Set RAINY75_HIDAPI=1 to use hidapi on Linux too.
 """
 import sys
 import struct
@@ -75,6 +85,11 @@ def parse_telink_ota_firmware(data: bytes) -> dict:
     return info
 
 
+def use_hidapi():
+    """hidapi everywhere but Linux, where hidraw needs no package."""
+    return sys.platform != "linux" or bool(os.environ.get("RAINY75_HIDAPI"))
+
+
 def find_hidraw():
     """Find the hidraw device for the keyboard's OTA interface (interface 2).
 
@@ -108,44 +123,116 @@ def find_hidraw():
     return None
 
 
+def pick_hidapi_path(entries):
+    """The OTA collection among hid.enumerate() entries, or None.
+
+    Windows lists every top-level collection as its own device, so the
+    vendor usage page picks the right one. Interface 2 is the fallback for
+    hosts that report only one usage page per interface (macOS) or none.
+    """
+    for e in entries:
+        if e.get("usage_page") == USAGE_PAGE:
+            return e["path"]
+    for e in entries:
+        if e.get("interface_number") == INTERFACE:
+            return e["path"]
+    return None
+
+
+def find_hidapi():
+    import hid
+    return pick_hidapi_path(hid.enumerate(VID, PID))
+
+
+def find_device():
+    """Path of the stock OTA interface (hidraw node or hidapi path), or None."""
+    return find_hidapi() if use_hidapi() else find_hidraw()
+
+
+class HidrawDevice:
+    """Linux hidraw node: plain read/write with the report ID in byte 0."""
+
+    def __init__(self, path):
+        self.fd = os.open(path, os.O_RDWR | os.O_NONBLOCK)
+
+    def write(self, packet: bytes):
+        os.write(self.fd, packet)
+
+    def read(self, timeout_ms):
+        import select
+        ready, _, _ = select.select([self.fd], [], [], timeout_ms / 1000.0)
+        return os.read(self.fd, 64) if ready else None
+
+    def close(self):
+        os.close(self.fd)
+
+
+class HidapiDevice:
+    """hidapi device (Windows, macOS). Reports carry the report ID in byte 0
+    both ways, as with hidraw; Windows wants exactly the 64-byte output
+    report length, which send_packet always builds."""
+
+    def __init__(self, path):
+        import hid
+        self.dev = hid.device()
+        self.dev.open_path(path)
+
+    def write(self, packet: bytes):
+        if self.dev.write(packet) < 0:
+            raise OSError(f"HID write failed: {self.dev.error()}")
+
+    def read(self, timeout_ms):
+        data = self.dev.read(64, timeout_ms)
+        return bytes(data) if data else None
+
+    def close(self):
+        self.dev.close()
+
+
 def open_device():
-    """Open hidraw connection to the keyboard OTA interface."""
-    hidraw_path = find_hidraw()
-    if not hidraw_path:
+    """Open the keyboard's OTA interface (hidraw on Linux, else hidapi)."""
+    try:
+        path = find_device()
+    except ImportError:
+        print("ERROR: the hidapi package is missing. Run this script with "
+              "`uv run`, or install hidapi.")
+        sys.exit(1)
+    if not path:
         print(f"ERROR: Keyboard not found (VID={VID:04X} PID={PID:04X} Interface={INTERFACE})")
         print("Make sure the keyboard is connected via USB.")
         sys.exit(1)
 
-    print(f"  OTA interface: {hidraw_path}")
+    shown = path.decode(errors="replace") if isinstance(path, bytes) else path
+    print(f"  OTA interface: {shown}")
 
     try:
-        fd = os.open(hidraw_path, os.O_RDWR | os.O_NONBLOCK)
+        if use_hidapi():
+            return HidapiDevice(path)
+        return HidrawDevice(path)
     except PermissionError:
-        print(f"ERROR: Permission denied on {hidraw_path}")
+        print(f"ERROR: Permission denied on {shown}")
         print("Run with sudo or add a udev rule:")
         print(f'  SUBSYSTEM=="hidraw", ATTRS{{idVendor}}=="{VID:04x}", '
               f'ATTRS{{idProduct}}=="{PID:04x}", MODE="0666"')
         sys.exit(1)
+    except OSError as e:
+        print(f"ERROR: cannot open the OTA interface {shown}: {e}")
+        print("Close other programs that use the keyboard's vendor interface "
+              "(the official updater, VIA) and try again.")
+        sys.exit(1)
 
-    return fd
 
-
-def send_packet(fd, data: bytes):
-    """Send a HID output report with report ID 5 via hidraw."""
-    # hidraw expects: [report_id] + [data padded to report size]
+def send_packet(dev, data: bytes):
+    """Send a HID output report with report ID 5 (64 bytes)."""
+    # [report_id] + [data padded to report size]
     # Pad with 0xFF (not 0x00) to match the official .NET flasher
     packet = bytes([REPORT_ID]) + data + bytes([0xFF] * (63 - len(data)))
-    os.write(fd, packet)
+    dev.write(packet)
 
 
-def read_response(fd, timeout_ms=2000) -> bytes:
-    """Read a HID input report via hidraw with timeout."""
-    import select
-    ready, _, _ = select.select([fd], [], [], timeout_ms / 1000.0)
-    if ready:
-        data = os.read(fd, 64)
-        return data
-    return None
+def read_response(dev, timeout_ms=2000) -> bytes:
+    """Read a HID input report (report ID in byte 0), None on timeout."""
+    return dev.read(timeout_ms)
 
 
 def get_fw_version(dev):
@@ -296,7 +383,7 @@ def main():
             print(f"Firmware CRC: 0x{crc:08X}")
         else:
             print("Failed to get firmware version")
-        os.close(dev)
+        dev.close()
         return
 
     if not args.firmware:
@@ -356,8 +443,10 @@ def main():
         if ver is not None:
             print(f"  Device firmware: v0x{ver:08X}")
 
-        success = flash_firmware(dev, fw_data)
-        os.close(dev)
+        try:
+            success = flash_firmware(dev, fw_data)
+        finally:
+            dev.close()
         if not success:
             sys.exit(1)
 

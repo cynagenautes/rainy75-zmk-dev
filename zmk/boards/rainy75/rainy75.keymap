@@ -19,7 +19,12 @@
  *   - QWERTY-row end RC(2,13):  ISO Enter         -> ANSI Backslash
  *   - home-row slot:            ISO #~ @ RC(3,12) -> ANSI wide Enter @ RC(3,13)
  *                               (rainy75.dts swaps the matrix cell for this slot)
- *   - bottom-row RC(4,1):       ISO <> (NUBS)     -> absent on ANSI */
+ *   - bottom-row RC(4,1):       ISO <> (NUBS)     -> absent on ANSI
+ *
+ * The Fn layer stays by position, as on the stock firmware: the key at the
+ * end of the Q row is the effect cycle (ISO Enter, ANSI \), the key at the
+ * end of the home row the hue (ISO #, ANSI Enter). Wobkey's ANSI manual:
+ * Fn+\ = switch backlight mode, Fn+Enter = switch color. */
 #ifdef RAINY75_ANSI
 #define K_ENTER_TOP  &kp BSLH   /* ISO Enter (top) -> ANSI backslash */
 #define K_HASH       &kp RET    /* ISO #~ (NUHS)   -> ANSI wide Enter */
@@ -69,8 +74,8 @@
 			 * Fn+F5-F12 = Media keys
 			 * Fn+ESC = Studio unlock (press to allow ZMK Studio keymap editing)
 			 * Fn+Backspace = RGB toggle
-			 * Fn+Enter = RGB effect cycle
-			 * Fn+# = RGB hue cycle
+			 * Fn+Enter (ISO) / Fn+\ (ANSI) = RGB effect cycle
+			 * Fn+# (ISO) / Fn+Enter (ANSI) = RGB hue cycle
 			 * Fn+↑/↓ = RGB brightness up/down
 			 * Fn+←/→ = RGB speed down/up
 			 */

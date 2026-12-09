@@ -212,6 +212,7 @@ reverse/tools/        # USB/HID tools: OTA flasher, VIA probes, stock-firmware e
 fetch_ble_blob.sh     # Downloads the (non-redistributable) Telink BLE blob, only for ./build.sh --blob
 install_zmk.sh        # Stock → ZMK (OTA bridge + mcumgr)
 restore_stock.sh      # ZMK → stock
+install_zmk.py        # both, for Windows (uv run install_zmk.py)
 build.sh              # Build MCUboot + app (+ combined / bridge)
 ```
 

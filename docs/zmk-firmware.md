@@ -191,7 +191,11 @@ BLE controller options (app builds):
 `grep -c liblt build/zephyr/zmk.map` gives 0 for the open controller and 48 for the blob.
 
 `build.sh` handles venv activation, SDK path, patch application, DTS overlays, and combined image creation.
-The layout flag passes `-DDTS_EXTRA_CPPFLAGS=-DRAINY75_ANSI` for ANSI; `mcuboot`/`bridge`-only builds need no flag.
+The layout flag passes `-DDTS_EXTRA_CPPFLAGS=-DRAINY75_ANSI -DCONFIG_RAINY_RGB_ANSI_LEDMAP=y` for ANSI
+(keymap and physical layout, and the ANSI LED map: both are needed). For ISO it passes both empty
+or off (`-DDTS_EXTRA_CPPFLAGS= -DCONFIG_RAINY_RGB_ANSI_LEDMAP=n`), because CMake keeps `-D` values in
+the build directory: without that, an ISO build after an ANSI one in the same directory stayed ANSI.
+`mcuboot`/`bridge`-only builds need no flag.
 
 ### Build (manual)
 
@@ -205,6 +209,7 @@ west build -b rainy75 zmk-src/app -- \
   -DZMK_EXTRA_MODULES="$(pwd)/zmk" \
   -DEXTRA_CONF_FILE="$(pwd)/conf/app.conf;$(pwd)/conf/openll.conf" \
   -DEXTRA_DTC_OVERLAY_FILE="$(pwd)/zmk/boards/rainy75/rainy75.keymap;$(pwd)/conf/mcumgr.overlay"
+# ANSI: add -DDTS_EXTRA_CPPFLAGS=-DRAINY75_ANSI -DCONFIG_RAINY_RGB_ANSI_LEDMAP=y
 # (blob instead: conf/app.conf;conf/blob.conf, after ./fetch_ble_blob.sh)
 
 # MCUboot

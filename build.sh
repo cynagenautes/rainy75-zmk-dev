@@ -36,7 +36,10 @@ BUILD_OTA=0
 BUILD_BRIDGE=0
 BUILD_APP=1
 LAYOUT=""             # "iso" or "ansi" — REQUIRED for app builds, no default
-ANSI_DTFLAG=""        # set when LAYOUT=ansi
+# Layout flags for the app build, set for BOTH layouts: CMake keeps -D values
+# in the build directory's cache, so an ISO build after an ANSI one in the
+# same directory (no -p) must clear them explicitly or it stays ANSI.
+ANSI_DTFLAG=""
 APP_CONF="$(pwd)/conf/app.conf"
 USE_BLOB=0            # set by --blob (default: open controller)
 USE_PRIVACY=0         # set by --privacy (refused with --blob)
@@ -246,7 +249,7 @@ while getopts "pvmcobaIAOYBT" opt; do
         o) BUILD_OTA=1 ;;
         b) BUILD_BRIDGE=1; BUILD_APP=0 ;;
         a) BUILD_MCUBOOT=1; BUILD_COMBINED=1; BUILD_OTA=1; BUILD_BRIDGE=1; BUILD_APP=1 ;;
-        I) [ "$LAYOUT" = ansi ] && { echo "Error: --iso and --ansi are mutually exclusive" >&2; exit 1; }; LAYOUT="iso" ;;
+        I) [ "$LAYOUT" = ansi ] && { echo "Error: --iso and --ansi are mutually exclusive" >&2; exit 1; }; LAYOUT="iso"; ANSI_DTFLAG="-DDTS_EXTRA_CPPFLAGS= -DCONFIG_RAINY_RGB_ANSI_LEDMAP=n" ;;
         A) [ "$LAYOUT" = iso  ] && { echo "Error: --iso and --ansi are mutually exclusive" >&2; exit 1; }; LAYOUT="ansi"; ANSI_DTFLAG="-DDTS_EXTRA_CPPFLAGS=-DRAINY75_ANSI -DCONFIG_RAINY_RGB_ANSI_LEDMAP=y" ;;
         O) echo "Note: --openll is a no-op, the open controller is the default." >&2 ;;
         B) USE_BLOB=1 ;;

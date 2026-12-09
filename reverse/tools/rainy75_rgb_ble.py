@@ -31,7 +31,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from rainy75_rgb import (  # noqa: E402
-    GROUPS, _ROWS, key_to_position,
+    GROUPS, _ROWS, key_to_position, use_ansi_layout,
     _cbor_map, _cbor_uint, _cbor_bstr, _cbor_decode,
     RGB_GROUP, SMP_OP_READ, SMP_OP_WRITE,
     CMD_SET, CMD_FILL, CMD_CLEAR, CMD_INFO,
@@ -262,6 +262,8 @@ def main():
     ap = argparse.ArgumentParser(
         description="Rainy 75 per-key RGB host control over BLE")
     ap.add_argument("--address", help="BLE address (default: scan by name)")
+    ap.add_argument("--ansi", action="store_true",
+                    help="ANSI key names (Enter, Backslash; no <>)")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     p_set = sub.add_parser("set", help="light specific keys/groups")
@@ -283,6 +285,8 @@ def main():
     p_keys = sub.add_parser("keys", help="list key names and groups")
 
     args = ap.parse_args()
+    if args.ansi:
+        use_ansi_layout()
     if args.cmd == "keys":
         for i, row in enumerate(_ROWS):
             print(f"Row {i}: {' '.join(row)}")
