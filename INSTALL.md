@@ -195,6 +195,11 @@ Updating an already-ZMK keyboard (no bridge needed), about 12 s:
 ```bash
 python3 reverse/tools/rainy75_dfu.py upload build/zephyr/zmk.signed.bin --test --reset
 ```
+For a risky image, build it with `--test-image` (or take `rainy75-<layout>-zmk-test.signed.bin`
+from a GitHub release or the `firmware-<layout>` artifact of an Actions run): it never
+confirms itself, so any reset or power cycle returns to the previous image. Keep a good one
+with `python3 reverse/tools/rainy75_dfu.py confirm`.
+
 With the mcumgr CLI instead (about 85 s over USB):
 ```bash
 mcumgr --conntype serial --connstring "dev=/dev/ttyACM0,baud=115200" \

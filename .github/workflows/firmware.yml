@@ -1,6 +1,8 @@
 # Firmware build: MCUboot + ZMK app + combined image + OTA bridge, the same
 # images as `./build.sh -pa --<layout>` for ISO and ANSI (open BLE controller,
-# no Telink blob).
+# no Telink blob), plus the app as a test image (`./build.sh -p --<layout>
+# --test-image`, conf/test-image.conf: never confirms itself, so any reset or
+# power cycle returns to the previous image).
 #
 #   - pull request: build, images as a workflow artifact (Actions run page,
 #     kept 14 days)
@@ -133,6 +135,11 @@ jobs:
           git config --global user.email "ci@localhost"
           ./build.sh -pa --${{ matrix.layout }}
 
+      # Same app with conf/test-image.conf, in its own build directory (the
+      # combined/OTA images above stay the normal, self-confirming ones).
+      - name: Build test image
+        run: BUILD_DIR=build-test ./build.sh -p --${{ matrix.layout }} --test-image
+
       - name: Collect images
         run: |
           l=${{ matrix.layout }}
@@ -140,6 +147,7 @@ jobs:
           cp build-bridge/bridge_ota.bin   dist/rainy75-$l-bridge_ota.bin
           cp build/combined.bin            dist/rainy75-$l-combined.bin
           cp build/zephyr/zmk.signed.bin   dist/rainy75-$l-zmk.signed.bin
+          cp build-test/zephyr/zmk.signed.bin dist/rainy75-$l-zmk-test.signed.bin
           cp build-mcuboot/zephyr/zephyr.bin dist/rainy75-$l-mcuboot.bin
           cd dist && sha256sum *.bin | tee SHA256SUMS-$l
           {
@@ -225,7 +233,7 @@ jobs:
           esac
           {
             if [ "$KIND" = nightly ]; then
-              echo "Rolling build of the latest \`main\`, replaced on every firmware change. Untested: flash it as a test image."
+              echo "Rolling build of the latest \`main\`, replaced on every firmware change. Untested: flash \`rainy75-<layout>-zmk-test.signed.bin\` (test image)."
               echo
             fi
             echo "Firmware $TAG built from \`${GITHUB_SHA::7}\` by GitHub Actions"
@@ -235,7 +243,8 @@ jobs:
             echo "|---|---|"
             echo "| \`rainy75-<layout>-bridge_ota.bin\` | install stage 1: stock OTA (\`install_zmk.sh\` / \`install_zmk.py --bridge\`) |"
             echo "| \`rainy75-<layout>-combined.bin\` | install stage 2: MCUboot + app (\`install_zmk.sh\` / \`install_zmk.py --zmk\`) |"
-            echo "| \`rainy75-<layout>-zmk.signed.bin\` | update a keyboard running ZMK (\`rainy75_dfu.py upload FILE --test --reset\`) |"
+            echo "| \`rainy75-<layout>-zmk.signed.bin\` | update a keyboard running ZMK (\`rainy75_dfu.py upload FILE --test --reset\`); confirms itself about 5 s after boot |"
+            echo "| \`rainy75-<layout>-zmk-test.signed.bin\` | the same app as a test image (\`--test-image\`): never confirms itself, so any reset or power cycle returns to the previous image; no deep sleep, no watchdog. Upload it the same way, keep it with \`rainy75_dfu.py confirm\` |"
             echo "| \`rainy75-<layout>-mcuboot.bin\` | MCUboot alone (already in combined) |"
             echo "| \`rainy75-config.html\` | config page for offline use (docs/config.md) |"
             echo
