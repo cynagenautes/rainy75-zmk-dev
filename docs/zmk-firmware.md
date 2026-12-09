@@ -802,6 +802,9 @@ The Telink reference board (`tlsr9518adk80d`) uses 64K boot + 448K slots + 16K s
 
 - **Layer 0** — default: ESC, F1-F12, full alphanumeric, ISO hash, NUBS (`<>` key)
 - **Layer 1** — Fn: Studio unlock (ESC), BT profile select (F1-F3), output toggle (F4), media keys (F5-F12), RGB controls
+- **Layers 2 and 3** — `extra1` / `extra2`, empty with `status = "reserved"`: only for ZMK Studio, which can add them (about 1.4 KB RAM and ROM each)
+
+`rainy75.keymap` defines `ZMK_BEHAVIORS_KEEP_ALL` and `ZMK_BEHAVIORS_OMIT_BL` before `#include <behaviors.dtsi>`: ZMK drops every behavior the keymap does not reference, so without it Studio could not assign Mod-Tap, Layer-Tap, Sticky Key, Caps Word and the others. Backlight stays out (this board has per-key RGB, no backlight). Measured on the ANSI build: all behaviors about +7.2 KB ROM and +3.5 KB RAM, the two reserved layers +2.8 KB ROM and +2.7 KB RAM (RAM 115.4 KB -> 121.6 KB of 128 KB, ROM 326 KB -> 336 KB of 448 KB).
 
 On layer 0 of both layouts, left GUI and left Alt are `&os_key LGUI` and `&os_key LALT` (positions 74 and 75; see OS key behavior below); right Alt stays `&kp RALT`.
 

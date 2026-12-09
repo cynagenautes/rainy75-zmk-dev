@@ -164,6 +164,14 @@ client to a USB client or back locks Studio again: press `Fn + ESC` to unlock.
 
 Over USB Studio is fast: about 300 requests per second (about 25 over Bluetooth).
 
+**What Studio can assign.** The firmware keeps every ZMK behavior, not only the ones the
+default keymap uses: Mod-Tap, Layer-Tap, Sticky Key and Sticky Layer, Caps Word, Key
+Repeat, Grave/Escape, Key Toggle, Toggle Layer and To Layer, besides key presses, layers,
+Bluetooth, output, RGB and OS Key. Mod-Tap and Layer-Tap use ZMK's defaults (200 ms,
+hold-preferred / tap-preferred), which Studio cannot change. Besides the base and Fn layers
+there are **two reserved layers**: add them in Studio to get layers 2 and 3, for example
+behind a Layer-Tap or Toggle Layer key.
+
 **Over Bluetooth:**
 1. Open **[zmk.studio](https://zmk.studio)**, choose **Connect → Bluetooth**, and pick the
    keyboard in the browser's device picker.
