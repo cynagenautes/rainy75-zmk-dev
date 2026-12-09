@@ -51,7 +51,9 @@ resource named `code_2M`. You don't *run* it; you just pull the image out (works
 
 1. **Download** the official **ISO** updater `.exe` — see the link in
    [docs/resources.md](docs/resources.md) (we don't host it). Make sure it matches your
-   layout (ISO vs ANSI) and is the ISO build.
+   layout: the link there is the ISO build. **ANSI boards:** use the vendor's ANSI
+   updater instead; this project has no link for it, and restoring stock was only tested
+   with the ISO image on an ISO board.
 2. **Extract** the OTA image (one-time `pip install dnfile`):
    ```bash
    python3 reverse/tools/extract_stock_firmware.py "Rainy 75 ISO firmware.exe" \

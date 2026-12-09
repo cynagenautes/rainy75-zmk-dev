@@ -18,7 +18,7 @@ combos below.
 | **Fn + Del** | **Remove the selected Bluetooth profile's pairing** (then re-pair) |
 | **Fn + Backspace** | RGB on/off |
 | **Fn + Enter** | RGB: next effect |
-| **Fn + # (key left of Enter)** | RGB: cycle hue |
+| **Fn + # (key left of Enter)**, on ANSI **Fn + \\** (key above Enter) | RGB: cycle hue |
 | **Fn + ↑ / ↓** | RGB: brightness up/down |
 | **Fn + ← / →** | RGB: speed down/up |
 | **Fn + B** | Battery gauge (~3 s bar on the number row) |

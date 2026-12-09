@@ -37,7 +37,8 @@ import termios
 import time
 
 # --------------------------------------------------------------------------
-# Key name -> keymap position (ISO DE, 83 keys, row-major; see rainy75.keymap)
+# Key name -> keymap position (ISO DE, 83 keys, row-major; see rainy75.keymap).
+# --ansi / use_ansi_layout() renames the keys that differ on the ANSI board.
 # --------------------------------------------------------------------------
 
 _ROWS = [
@@ -72,6 +73,7 @@ _ALIASES = {
     "CAPSLOCK": "CAPS", "SHIFT": "LSHIFT", "CTRL": "LCTRL", "ALT": "LALT",
     "WIN": "LGUI", "CMD": "LGUI", "GUI": "LGUI", "ALTGR": "RALT",
     "PAGEUP": "PGUP", "PAGEDOWN": "PGDN", "DELETE": "DEL",
+    "BACKSLASH": "BSLH", "\\": "BSLH",
     "`": "GRAVE", "-": "MINUS", "=": "EQUAL", "[": "LBKT", "]": "RBKT",
     ";": "SEMI", "'": "QUOTE", "#": "HASH", "<": "LTGT", ",": "COMMA",
     ".": "DOT", "/": "SLASH",
@@ -85,6 +87,22 @@ GROUPS = {
     "ARROWS": ["UP", "LEFT", "DOWN", "RIGHT"],
     "ALL": list(KEY_TO_POS.keys()),
 }
+
+
+def use_ansi_layout():
+    """Switch the key names to the ANSI board (./build.sh --ansi). Same 83
+    keymap positions, but the Q-row end (43) is Backslash, the home-row end
+    (56) is the wide Enter, and the ISO <> position (60) has no key or LED.
+    Changes the tables in place, so rainy75_rgb_ble.py sees it too."""
+    if "BSLH" in KEY_TO_POS:
+        return
+    _ROWS[2][_ROWS[2].index("ENTER")] = "BSLH"
+    _ROWS[3][_ROWS[3].index("HASH")] = "ENTER"
+    _ROWS[4].remove("LTGT")
+    del KEY_TO_POS["HASH"], KEY_TO_POS["LTGT"]
+    KEY_TO_POS["BSLH"] = 43
+    KEY_TO_POS["ENTER"] = 56
+    GROUPS["ALL"][:] = list(KEY_TO_POS)
 
 
 def key_to_position(name):
@@ -483,6 +501,8 @@ def _demo(kb):
 def main():
     ap = argparse.ArgumentParser(description="Rainy 75 per-key RGB host control")
     ap.add_argument("--port", help="serial port (default: auto-detect)")
+    ap.add_argument("--ansi", action="store_true",
+                    help="ANSI key names (Enter, Backslash; no <>)")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     p_set = sub.add_parser("set", help="light specific keys/groups")
@@ -504,6 +524,8 @@ def main():
     sub.add_parser("keys", help="list key names and groups")
 
     args = ap.parse_args()
+    if args.ansi:
+        use_ansi_layout()
 
     if args.cmd == "keys":
         for i, row in enumerate(_ROWS):
