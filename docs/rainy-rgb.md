@@ -51,6 +51,10 @@ render thread, never from an ISR/event callback. Frame rate is 50 FPS
 
 ## Effects (12, cycle with Fn+Enter)
 
+"Fn+Enter" in this document is the ISO key. On ANSI the same position is the `\` key, so
+there Fn+`\` steps the effect and Fn+Enter cycles the hue, as on Wobkey's stock ANSI
+firmware.
+
 `solid · rainbow · plasma · twinkle · comet · aurora · reactive · ripple · wave · rain · heatmap · speedcolour`
 
 - **Ambient:** solid, rainbow, plasma, twinkle, comet, aurora, wave (diagonal), rain (drops fall by Y).
@@ -71,8 +75,8 @@ effect is not in the list; an empty list means all effects. Example:
 | Combo | Action |
 |-------|--------|
 | Fn+Backspace | RGB toggle (on/off) |
-| Fn+Enter | next effect of `rgb.cycle` |
-| Fn+# (NUHS) on ISO, Fn+\\ on ANSI | hue |
+| Fn+Enter on ISO, Fn+\\ on ANSI | next effect of `rgb.cycle` |
+| Fn+# (NUHS) on ISO, Fn+Enter on ANSI | hue |
 | Fn+↑ / Fn+↓ | brightness |
 | Fn+→ / Fn+← | speed |
 | Fn+B | battery gauge (3 s) |

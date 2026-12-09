@@ -172,7 +172,7 @@ existed.
 | Key | Values | Default | What it does |
 |---|---|---|---|
 | `rgb.on` (Lighting on) | on, off | on | The effect on or off (Fn+Backspace). The CapsLock key, the Fn highlight, the battery gauge and the Bluetooth status still show when it is off; the CapsLock tint and the low-battery pulse do not. |
-| `rgb.effect` (Effect) | an effect | `solid` | The lighting effect (Fn+Enter steps to the next one of the effect cycle). |
+| `rgb.effect` (Effect) | an effect | `solid` | The lighting effect (Fn+Enter, on ANSI Fn+\\, steps to the next one of the effect cycle). |
 | `rgb.hue` (Hue) | 0 to 255 | 0 | The colour of the effect, once around the colour wheel (Fn + the # key left of Enter). |
 | `rgb.sat` (Saturation) | 0 to 255 | 255 | 0 is white, 255 the full colour. |
 | `rgb.val` (Brightness) | 16 to 255 | 200 | Brightness of the effect (Fn+Up, Fn+Down). |

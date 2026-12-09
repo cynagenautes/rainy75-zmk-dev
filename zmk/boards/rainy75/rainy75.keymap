@@ -21,21 +21,18 @@
  *                               (rainy75.dts swaps the matrix cell for this slot)
  *   - bottom-row RC(4,1):       ISO <> (NUBS)     -> absent on ANSI
  *
- * The Fn layer follows the key, not the position: Fn+Enter is the effect
- * cycle on both boards, so ANSI swaps the two RGB bindings as well
- * (FN_ENTER_TOP / FN_HASH): ANSI Fn+Enter = effect, Fn+\ = hue. */
+ * The Fn layer stays by position, as on the stock firmware: the key at the
+ * end of the Q row is the effect cycle (ISO Enter, ANSI \), the key at the
+ * end of the home row the hue (ISO #, ANSI Enter). Wobkey's ANSI manual:
+ * Fn+\ = switch backlight mode, Fn+Enter = switch color. */
 #ifdef RAINY75_ANSI
 #define K_ENTER_TOP  &kp BSLH   /* ISO Enter (top) -> ANSI backslash */
 #define K_HASH       &kp RET    /* ISO #~ (NUHS)   -> ANSI wide Enter */
 #define K_LT_GT      &none      /* ISO <> (NUBS)   -> absent on ANSI */
-#define FN_ENTER_TOP &rgb RGB_HUI   /* Fn+\     = hue */
-#define FN_HASH      &rgb RGB_EFF   /* Fn+Enter = effect */
 #else
 #define K_ENTER_TOP  &kp RET
 #define K_HASH       &kp NUHS
 #define K_LT_GT      &kp NUBS
-#define FN_ENTER_TOP &rgb RGB_EFF   /* Fn+Enter = effect */
-#define FN_HASH      &rgb RGB_HUI   /* Fn+#     = hue */
 #endif
 
 / {
@@ -77,16 +74,16 @@
 			 * Fn+F5-F12 = Media keys
 			 * Fn+ESC = Studio unlock (press to allow ZMK Studio keymap editing)
 			 * Fn+Backspace = RGB toggle
-			 * Fn+Enter = RGB effect cycle
-			 * Fn+# (ISO) / Fn+\ (ANSI) = RGB hue cycle
+			 * Fn+Enter (ISO) / Fn+\ (ANSI) = RGB effect cycle
+			 * Fn+# (ISO) / Fn+Enter (ANSI) = RGB hue cycle
 			 * Fn+↑/↓ = RGB brightness up/down
 			 * Fn+←/→ = RGB speed down/up
 			 */
 			bindings = <
 				&studio_unlock &bt_sel_ble 0 &bt_sel_ble 1 &bt_sel_ble 2 &out OUT_TOG &kp C_PREV &kp C_NEXT &kp C_MUTE &kp C_VOL_DN &kp C_VOL_UP &kp C_PP &kp C_BRI_DN &kp C_BRI_UP &bt BT_CLR &out OUT_TOG
 				&trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &rgb RGB_TOG &trans
-				&trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans FN_ENTER_TOP
-				&trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans FN_HASH            &trans &trans
+				&trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &rgb RGB_EFF
+				&trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &rgb RGB_HUI        &trans &trans
 				&trans &trans &trans &trans &trans &trans &rgb RGB_BAT &trans &trans &trans &trans &trans        &trans &rgb RGB_BRI
 				&trans &trans &trans                                          &trans &trans &trans &trans        &rgb RGB_SPD &rgb RGB_BRD &rgb RGB_SPI
 			>;
