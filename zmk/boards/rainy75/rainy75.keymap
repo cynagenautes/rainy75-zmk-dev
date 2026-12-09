@@ -1,3 +1,10 @@
+/* Keep every ZMK behavior in the firmware, also the ones this keymap does
+ * not use, so ZMK Studio can assign them (Mod-Tap, Layer-Tap, Sticky Key,
+ * Caps Word, Key Repeat, ...): ZMK drops an unreferenced behavior unless it
+ * is kept. Backlight is left out (no single-colour backlight on this board).
+ * Cost measured on the ANSI build: about 7 KB ROM, 3.5 KB RAM. */
+#define ZMK_BEHAVIORS_KEEP_ALL
+#define ZMK_BEHAVIORS_OMIT_BL
 #include <behaviors.dtsi>
 #include <rainy_rgb.dtsi>
 #include <rainy75_ble.dtsi>
@@ -87,6 +94,17 @@
 				&trans &trans &trans &trans &trans &trans &rgb RGB_BAT &trans &trans &trans &trans &trans        &trans &rgb RGB_BRI
 				&trans &trans &trans                                          &trans &trans &trans &trans        &rgb RGB_SPD &rgb RGB_BRD &rgb RGB_SPI
 			>;
+		};
+
+		/* Two empty layers for ZMK Studio (layers 2 and 3): reserved layers are
+		 * left out of builds without Studio and can be added in Studio. About
+		 * 1.4 KB RAM and ROM each. */
+		extra1 {
+			status = "reserved";
+		};
+
+		extra2 {
+			status = "reserved";
 		};
 	};
 };
