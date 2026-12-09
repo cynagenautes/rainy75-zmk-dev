@@ -1,5 +1,6 @@
 # Firmware build: MCUboot + ZMK app + combined image + OTA bridge, the same
-# images as `./build.sh -pa --<layout>` (open BLE controller, no Telink blob).
+# images as `./build.sh -pa --<layout>` for ISO and ANSI (open BLE controller,
+# no Telink blob).
 #
 #   - pull request: build, images as a workflow artifact (Actions run page,
 #     kept 14 days)
@@ -63,7 +64,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        layout: [iso]            # add ansi here for the ANSI images
+        layout: [iso, ansi]
     steps:
       - uses: actions/checkout@v7
         with:
