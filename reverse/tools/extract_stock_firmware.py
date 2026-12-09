@@ -19,6 +19,7 @@ Usage:
 """
 import argparse
 import hashlib
+import os
 import struct
 import sys
 
@@ -59,6 +60,9 @@ def main():
         sys.exit(f"Implausible OTA size 0x{size:X} — aborting.")
 
     payload = code[start:start + size]
+    out_dir = os.path.dirname(args.output)
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
     with open(args.output, "wb") as f:
         f.write(payload)
 
