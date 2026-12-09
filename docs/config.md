@@ -215,7 +215,7 @@ of the pull, with the output on USB from the next key press (a few seconds after
 
 | Key | Values | Default | What it does |
 |---|---|---|---|
-| `kb.os` (Computer) | `win`, `mac` | `win` | `mac` swaps the left Win and Alt keys to Option and Command, as on a Mac keyboard ([usage.md](usage.md#windows-and-mac)). Right Alt stays AltGr. Applies from the next key press. |
+| `kb.os` (Computer) | `win`, `mac` | `win` | `mac` swaps the left Win and Alt keys to Option and Command, as on a Mac keyboard ([usage.md](usage.md#windows-and-mac)). Right Alt stays AltGr (ISO only: ANSI has none). Applies from the next key press. |
 | `kb.gui_lock` (GUI key lock) | on, off | off | Silences the GUI key (Win, or Command on a Mac), for example while gaming. |
 | `kb.os_keys` (Keys following these settings) | 0 to 83, read-only | counted (2 with the default keymap) | How many keys use the OS Key behavior, counted from the live keymap. 0 means the left Win and Alt keys were rebound in ZMK Studio, so `kb.os` and `kb.gui_lock` change nothing; the page shows a warning then. Bind them to "OS Key" in Studio again and save, or use Restore Stock Settings there (it also drops your other saved Studio edits). |
 | `kb.sleep_min` (Sleep after) | 0 to 120 min | 15 | Minutes without a key press until the keyboard sleeps; 0 = never. A settings change (from the page, `rainy75_cfg.py` or the Fn keys) counts as a key press; an open page alone does not keep it awake. Not while a USB host is connected, unless `kb.sleep_on_usb` is on. Any key wakes it; typing works again after about 5 s. |

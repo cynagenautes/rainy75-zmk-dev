@@ -219,7 +219,8 @@ can't silently get an ISO build (or vice-versa):
 ```
 
 ANSI puts the wide **Enter** on its real matrix cell `RC(3,13)`, makes the key above it
-**Backslash**, and drops the ISO `<>` key. The matrix positions were **verified on real
+**Backslash**, and drops the ISO `<>` key and the right Alt (the ANSI Space is longer,
+with only Fn and Ctrl right of it). The matrix positions were **verified on real
 ANSI hardware** by [@jaxx2104](https://github.com/jaxx2104) (issue #1), and the per-key
 **RGB** map by [@ecliptik](https://github.com/ecliptik) (issue #4): the ANSI strip has 81
 LEDs, so `--ansi` also selects an ANSI-calibrated LED map

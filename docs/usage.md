@@ -42,7 +42,7 @@ The left **Win** and **Alt** keys follow two settings. Change them on the
 
 With `kb.os mac` the bottom row reads Ctrl, Option, Command, Space, as on a Mac keyboard.
 `kb.gui_lock on` silences the GUI key (Win, or Command on a Mac), for example while gaming.
-Right Alt stays AltGr. A change applies from the next keypress; a key held while it changes
+Right Alt stays AltGr (ISO; the ANSI board has no right Alt). A change applies from the next keypress; a key held while it changes
 is released correctly. The settings are stored and survive a restart.
 
 Both keys use the **OS Key** behavior (`&os_key`). ZMK Studio shows it with the choices

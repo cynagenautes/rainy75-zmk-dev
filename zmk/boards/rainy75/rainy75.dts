@@ -72,10 +72,12 @@
 		/* One layout node for both PCBs, picked by RAINY75_ANSI (./build.sh --ansi).
 		 * ZMK Studio draws exactly this, so ANSI needs its own key shapes. Both
 		 * variants keep the 83 keymap positions (keymap, rainy_rgb led_map and
-		 * os_key count by position); ANSI differs in four entries only:
+		 * os_key count by position); ANSI differs in these entries only:
 		 * Q-row end = 1.5u backslash, home-row end = 2.25u Enter, 2.25u LShift,
-		 * and the ISO <> position (&none on ANSI, no switch) parked as a small
-		 * dummy in the free spot right of UP. */
+		 * a longer Space with 1.25u Fn and RCtrl, and the two ISO-only positions
+		 * (&none on ANSI, no switch) parked as small dummies: <> right of UP,
+		 * RAlt in the gap left of the arrows. Space row measured from a photo
+		 * of the ANSI board (Space ends about 6.35u after the left mods). */
 #ifdef RAINY75_ANSI
 		display-name = "Rainy 75 Pro ANSI";
 #else
@@ -173,10 +175,17 @@
 		    , <&key_physical_attrs 130 100    0  510       0     0     0>  /* LCTL */
 		    , <&key_physical_attrs 130 100  130  510       0     0     0>  /* GUI */
 		    , <&key_physical_attrs 130 100  260  510       0     0     0>  /* ALT */
+#ifdef RAINY75_ANSI
+		    , <&key_physical_attrs 635 100  390  510       0     0     0>  /* SPC (longer) */
+		    , <&key_physical_attrs  50  50 1275  535       0     0     0>  /* RALT slot: no key on ANSI */
+		    , <&key_physical_attrs 125 100 1025  510       0     0     0>  /* Fn (1.25u) */
+		    , <&key_physical_attrs 125 100 1150  510       0     0     0>  /* RCTL (1.25u) */
+#else
 		    , <&key_physical_attrs 620 100  390  510       0     0     0>  /* SPC */
 		    , <&key_physical_attrs 100 100 1010  510       0     0     0>  /* RALT */
 		    , <&key_physical_attrs 100 100 1110  510       0     0     0>  /* Fn */
 		    , <&key_physical_attrs 100 100 1210  510       0     0     0>  /* RCTL */
+#endif
 		    , <&key_physical_attrs 100 100 1325  510       0     0     0>  /* LEFT */
 		    , <&key_physical_attrs 100 100 1425  510       0     0     0>  /* DOWN */
 		    , <&key_physical_attrs 100 100 1525  510       0     0     0>  /* RIGHT */

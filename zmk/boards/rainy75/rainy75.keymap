@@ -20,6 +20,8 @@
  *   - home-row slot:            ISO #~ @ RC(3,12) -> ANSI wide Enter @ RC(3,13)
  *                               (rainy75.dts swaps the matrix cell for this slot)
  *   - bottom-row RC(4,1):       ISO <> (NUBS)     -> absent on ANSI
+ *   - space-row RC(5,9):        ISO RAlt (AltGr)  -> absent on ANSI (longer Space;
+ *                               only Fn and Ctrl right of it, as the stock ANSI keymap)
  *
  * The Fn layer stays by position, as on the stock firmware: the key at the
  * end of the Q row is the effect cycle (ISO Enter, ANSI \), the key at the
@@ -29,10 +31,12 @@
 #define K_ENTER_TOP  &kp BSLH   /* ISO Enter (top) -> ANSI backslash */
 #define K_HASH       &kp RET    /* ISO #~ (NUHS)   -> ANSI wide Enter */
 #define K_LT_GT      &none      /* ISO <> (NUBS)   -> absent on ANSI */
+#define K_RALT       &none      /* ISO RAlt        -> absent on ANSI */
 #else
 #define K_ENTER_TOP  &kp RET
 #define K_HASH       &kp NUHS
 #define K_LT_GT      &kp NUBS
+#define K_RALT       &kp RALT
 #endif
 
 / {
@@ -63,7 +67,7 @@
 				&kp TAB   &kp Q    &kp W    &kp E   &kp R   &kp T   &kp Y   &kp U   &kp I   &kp O     &kp P     &kp LBKT  &kp RBKT  K_ENTER_TOP
 				&kp CLCK  &kp A    &kp S    &kp D   &kp F   &kp G   &kp H   &kp J   &kp K   &kp L     &kp SEMI  &kp SQT   K_HASH             &kp PG_UP &kp PG_DN
 				&kp LSHFT K_LT_GT  &kp Z    &kp X   &kp C   &kp V   &kp B   &kp N   &kp M   &kp COMMA &kp DOT   &kp FSLH            &kp RSHFT &kp UP
-				&kp LCTRL &os_key LGUI &os_key LALT                                  &kp SPACE &kp RALT &mo 1     &kp RCTRL           &kp LEFT  &kp DOWN  &kp RIGHT
+				&kp LCTRL &os_key LGUI &os_key LALT                                  &kp SPACE K_RALT  &mo 1     &kp RCTRL           &kp LEFT  &kp DOWN  &kp RIGHT
 			>;
 		};
 

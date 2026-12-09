@@ -108,7 +108,8 @@ identity except: after ISO-Enter it routes `→ PGUP → CapsLock…NUHS → PGD
 
 **ANSI variant** (`CONFIG_RAINY_RGB_ANSI_LEDMAP`, set automatically by
 `./build.sh --ansi`): the ANSI PCB's WS2812 chain has **81 LEDs** — it omits the LED
-under the ISO `<>` (NUBS) slot and the one under the key right of Space — so ANSI
+under the ISO `<>` (NUBS) slot and the one under the ISO right Alt (ANSI has no key there:
+Space is longer) — so ANSI
 builds select their own `pos_to_led[]`/XY tables (calibrated on real ANSI hardware,
 issue #4). The Enter-cluster detour is identical on both PCBs; the two LED-less
 keymap positions park on their neighbor's LED so XY lookups stay physically true.

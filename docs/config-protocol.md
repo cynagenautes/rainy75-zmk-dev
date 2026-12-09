@@ -175,7 +175,7 @@ read).
   default keymap the left Win and left Alt keys) send GUI and Alt with `win`. With `mac` the
   two swap, so the Win key position sends Option (Alt) and the Alt position Command (GUI),
   as on a Mac keyboard. With `kb.gui_lock` on, the key that would send GUI sends nothing
-  (the Win key with `win`, the Command key with `mac`). Right Alt stays AltGr. At most 4
+  (the Win key with `win`, the Command key with `mac`). Right Alt stays AltGr (ISO; ANSI has none). At most 4
   `&os_key` keys are held at once; a fifth sends nothing.
 - `kb.os_keys`: read-only (flags bit 0), the number of key positions bound to `&os_key` on
   any layer of the live keymap, counted on every read, so it follows ZMK Studio edits at once

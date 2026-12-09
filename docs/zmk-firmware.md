@@ -803,7 +803,7 @@ The Telink reference board (`tlsr9518adk80d`) uses 64K boot + 448K slots + 16K s
 - **Layer 0** — default: ESC, F1-F12, full alphanumeric, ISO hash, NUBS (`<>` key)
 - **Layer 1** — Fn: Studio unlock (ESC), BT profile select (F1-F3), output toggle (F4), media keys (F5-F12), RGB controls
 
-On layer 0 of both layouts, left GUI and left Alt are `&os_key LGUI` and `&os_key LALT` (positions 74 and 75; see OS key behavior below); right Alt stays `&kp RALT`.
+On layer 0 of both layouts, left GUI and left Alt are `&os_key LGUI` and `&os_key LALT` (positions 74 and 75; see OS key behavior below); right Alt stays `&kp RALT` on ISO; ANSI has no right Alt key, so that position is `&none` (`K_RALT`).
 
 ### OS key behavior
 

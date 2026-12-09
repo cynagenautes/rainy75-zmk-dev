@@ -123,8 +123,9 @@ Both layouts are supported; pick one at build time — there is **no default**:
 ./build.sh -a --ansi    # ANSI
 ```
 
-ANSI drops the ISO `<>` key (full-width Left-Shift) and remaps the Enter / backslash area
-via the `K_ENTER_TOP` / `K_HASH` / `K_LT_GT` macros in `rainy75.keymap`, plus a conditional
+ANSI drops the ISO `<>` key (full-width Left-Shift) and the right Alt (longer Space, only
+Fn and Ctrl right of it), and remaps the Enter / backslash area
+via the `K_ENTER_TOP` / `K_HASH` / `K_LT_GT` / `K_RALT` macros in `rainy75.keymap`, plus a conditional
 row in the matrix transform in `rainy75.dts`. Selection rides the devicetree-preprocessor
 symbol `RAINY75_ANSI` (`--ansi` passes `-DDTS_EXTRA_CPPFLAGS=-DRAINY75_ANSI`) — a Kconfig
 `#ifdef` can't drive it, because devicetree is preprocessed before Kconfig runs. For the

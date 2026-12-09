@@ -29,7 +29,7 @@ static const uint8_t pos_to_led[RRGB_N] = {
     71, 72, 73, 74, 75, 75, 76, 77, 78, 79, 80,
     /* ^ pos 72..82. HW calib (issue #4, reactive per-key test): the ANSI strip
      * omits a SECOND LED in the bottom-right — the key right of Space (pos 77)
-     * has no LED. So pos 77 parks on Space's LED (75) and pos 78..82 slide down
+     * has no LED: on ANSI there is no key there (no RAlt, Space is longer). So pos 77 parks on Space's LED (75) and pos 78..82 slide down
      * one: 78->76, 79->77, 80..82 (arrows) -> 78,79,80. Last real LED is 80;
      * ISO's led 81/82 do not exist on ANSI. */
 };
@@ -54,7 +54,9 @@ static const uint8_t pos_to_led[RRGB_N] = {
  * 76..80 where ISO's 78..82 do. Indices 81/82 have no physical LED
  * (parked on the last XY). The three keys wider on ANSI take their ANSI
  * centers (rainy75.dts, x and y * 255/1575): led 43 = 1.5u Backslash
- * {234,42}, led 57 = 2.25u Enter {227,58}, led 59 = 2.25u LShift {18,74}. */
+ * {234,42}, led 57 = 2.25u Enter {227,58}, led 59 = 2.25u LShift {18,74};
+ * the space row with no RAlt: led 75 = longer Space {115,91}, led 76 = 1.25u
+ * Fn {176,91}, led 77 = 1.25u RCtrl {196,91}. */
 static const struct led_xy led_positions[RRGB_N] = {
     {8,8}, {29,8}, {45,8}, {62,8}, {78,8}, {99,8},
     {115,8}, {131,8}, {147,8}, {167,8}, {183,8}, {199,8},
@@ -68,7 +70,7 @@ static const struct led_xy led_positions[RRGB_N] = {
     {168,58}, {184,58}, {200,58}, {227,58}, {255,58}, {18,74},
     {45,74}, {61,74}, {77,74}, {93,74}, {109,74}, {125,74},
     {142,74}, {158,74}, {174,74}, {190,74}, {215,74}, {239,74},
-    {11,91}, {32,91}, {53,91}, {113,91}, {188,91}, {204,91},
+    {11,91}, {32,91}, {53,91}, {115,91}, {176,91}, {196,91},
     {223,91}, {239,91}, {255,91}, {255,91}, {255,91},
 };
 #else
