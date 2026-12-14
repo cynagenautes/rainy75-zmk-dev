@@ -144,8 +144,9 @@ Rendered on top of the active effect — and **still shown when RGB is toggled o
   suppression, no host mode): the pulse never keeps the LED rail on by itself. A level of 0
   (ZMK's value before its first battery sample) never pulses.
 - **Battery gauge** (Fn+B) → a 10-segment bar on the number row, level-colored
-  (green→red), 3 s (150 frames). **Approximate**: the battery-ADC pin/divider/Vref are
-  not yet hardware-validated (see Open items).
+  (green→red), 3 s (150 frames). **Approximate**: Vref is the chip's calibrated value,
+  but the battery-ADC divider and the percent mapping are not yet hardware-validated
+  (see Open items).
 - **BLE slot status** (F1..F3 = BT profiles 1..3, F4 = output), see below.
 
 ### BLE slot status and passkey guidance
@@ -560,9 +561,9 @@ which shipped USB work only) are omitted.
 
 ## Open items / future
 
-- **Battery accuracy**: validate the ADC (PD1 / 1-2 divider / Vref) against a
-  multimeter; optionally read per-chip Vref calibration at flash `0xFE0C0`. The
-  gauge degrades gracefully (coarse, on-demand) until then.
+- **Battery accuracy**: the per-chip Vref calibration at flash `0xFE0C0` is applied
+  (zmk-firmware.md "Battery ADC Driver"). Still open: validate the PD1 1/2 divider
+  against a multimeter, and the linear 3.3 to 4.2 V percent mapping.
 - **Per-key / per-layer static color schemes**, Num/Scroll/Compose indicators,
   runtime per-key config (VIA/Studio) — deferred.
 - `fx_rain` advances drop state before its NULL-xy guard (cosmetic purity nit);

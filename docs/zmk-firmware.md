@@ -919,12 +919,18 @@ SAR ADC battery voltage sensor (`CONFIG_BATTERY_B91_ADC`):
 - Channels: `GAUGE_VOLTAGE` (millivolts) + `GAUGE_STATE_OF_CHARGE` (percentage)
 - DT-configured: ADC channel mux, voltage divider ratio, full/empty thresholds
 - Linear SoC calculation between empty and full voltage
+- Per-chip ADC calibration: at init the driver reads the 7 bytes Telink factory-writes at flash `0xFE0C0` (calibration sector `0xFE000` + `0xC0`) and decodes them as the SDK's `user_calib_adc_vref()` does (`zmk/drivers/sensor/b91_adc_calib.c`, host tests in `tests/run_host_tests.sh`):
+  - two-point: Vref = byte 6 * 256 + byte 5 + 1000 mV, offset = byte 4 - 20 mV
+  - else one-point: Vref = 920 + byte 0 + byte 1 mV
+  - else the default 1175 mV, offset 0
+
+  The boot log names the method used: `ADC calibration at 0xfe0c0: ...`. The stock firmware does the same at boot (seen in the disassembly of the stock V0116 image: the read at sector + 0xC0 and the conversion with the calibrated Vref and offset). The SDK checks the chip's eFuse before the one-point value; this driver has no eFuse reader and skips that step.
 
 | ADC Property | Value |
 |-------------|-------|
 | Clock | 4 MHz (24 MHz / 6) |
 | Resolution | 14-bit |
-| Vref | 1.2V (calibrated 1175 mV) |
+| Vref | 1.2V: the chip's calibrated value from flash `0xFE0C0`, else 1175 mV |
 | Prescale | 1/4 |
 | Analog access | Serial interface at `0x80140180` |
 

@@ -9,13 +9,21 @@
  *
  * SAR ADC register sequences from TLSR9511B datasheet Section 11 + SDK.
  * Analog registers accessed via serial interface (not memory-mapped).
+ *
+ * Vref and offset come from the chip's factory calibration in flash
+ * (calibration sector + 0xC0, 0xFE0C0 on 1 MB), decoded as Telink's SDK does
+ * (b91_adc_calib.h); the stock firmware does the same at boot. Without a
+ * valid value the SDK default 1175 mV applies.
  */
 
 #include <zephyr/kernel.h>
 #include <zephyr/device.h>
+#include <zephyr/drivers/flash.h>
 #include <zephyr/drivers/sensor.h>
 #include <zephyr/logging/log.h>
 #include <zephyr/sys/util.h>
+
+#include "b91_adc_calib.h"
 
 LOG_MODULE_REGISTER(bat_b91_adc, LOG_LEVEL_INF);
 
@@ -133,6 +141,43 @@ static void adc_init(void)
  * Read single ADC channel
  * ======================================================================== */
 
+/* Per-chip ADC calibration (b91_adc_calib.h), loaded once at init. */
+static struct b91_adc_calib adc_cal = {
+	.vref_mv = B91_ADC_VREF_DEFAULT_MV,
+	.offset_mv = 0,
+	.kind = B91_ADC_CALIB_DEFAULT,
+};
+
+/* The calibration sector sits 8 KB below the end of the flash (0xFE000 on
+ * 1 MB), as in the SDK's flash-size table (0x7E000, 0xFE000, 0x1FE000...). */
+#define CALIB_FLASH_NODE DT_CHOSEN(zephyr_flash)
+#define CALIB_ADDR (DT_REG_SIZE(CALIB_FLASH_NODE) - B91_ADC_CALIB_SECTOR_BACK + B91_ADC_CALIB_OFFSET)
+
+static void adc_calib_load(void)
+{
+	const struct device *flash = DEVICE_DT_GET(DT_CHOSEN(zephyr_flash_controller));
+	uint8_t b[B91_ADC_CALIB_LEN];
+	int ret;
+
+	if (!device_is_ready(flash)) {
+		LOG_WRN("ADC calibration: flash not ready, Vref %u mV", adc_cal.vref_mv);
+		return;
+	}
+	ret = flash_read(flash, CALIB_ADDR, b, sizeof(b));
+	if (ret < 0) {
+		LOG_WRN("ADC calibration: read 0x%x failed (%d), Vref %u mV",
+			(unsigned int)CALIB_ADDR, ret, adc_cal.vref_mv);
+		return;
+	}
+	adc_cal = b91_adc_calib_decode(b);
+	LOG_INF("ADC calibration at 0x%x: %s, Vref %u mV, offset %d mV",
+		(unsigned int)CALIB_ADDR,
+		adc_cal.kind == B91_ADC_CALIB_TWO_POINT   ? "two-point"
+		: adc_cal.kind == B91_ADC_CALIB_ONE_POINT ? "one-point"
+							   : "none (default)",
+		adc_cal.vref_mv, adc_cal.offset_mv);
+}
+
 static int adc_read_channel(uint8_t channel_code)
 {
 	/* Set input: positive = channel, negative = GND (0xF) */
@@ -156,9 +201,10 @@ static int adc_read_channel(uint8_t channel_code)
 	}
 	code &= 0x1FFF;
 
-	/* Convert to millivolts: mv = (code x prescale x Vref) >> 13
-	 * prescale = 4 (1/4 scaling), Vref = 1175 mV (calibrated 1.2V) */
-	return (int)((uint32_t)code * 4 * 1175 >> 13);
+	/* Convert to millivolts: mv = (code x prescale x Vref) >> 13 + offset,
+	 * prescale = 4 (1/4 scaling), Vref and offset from the chip's
+	 * calibration (1175 mV, 0 without one). */
+	return b91_adc_code_to_mv(code, &adc_cal);
 }
 
 /* ========================================================================
@@ -232,6 +278,7 @@ static int b91_battery_init(const struct device *dev)
 {
 	const struct b91_battery_config *cfg = dev->config;
 
+	adc_calib_load();
 	adc_init();
 
 	LOG_INF("Battery sensor: ADC ch 0x%x, divider %d/%d, range %d-%d mV",
