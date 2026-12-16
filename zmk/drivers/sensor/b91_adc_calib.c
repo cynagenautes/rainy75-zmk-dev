@@ -45,3 +45,30 @@ int b91_adc_code_to_mv(uint16_t code, const struct b91_adc_calib *cal)
 
 	return mv < 0 ? 0 : mv;
 }
+
+uint16_t b91_adc_filter(uint16_t *codes, unsigned int n)
+{
+	if (n == 0) {
+		return 0;
+	}
+	/* insertion sort: n is small */
+	for (unsigned int i = 1; i < n; i++) {
+		uint16_t v = codes[i];
+		unsigned int j = i;
+
+		while (j > 0 && codes[j - 1] > v) {
+			codes[j] = codes[j - 1];
+			j--;
+		}
+		codes[j] = v;
+	}
+
+	unsigned int skip = n >= 4 ? n / 4 : 0;
+	unsigned int used = n - 2 * skip;
+	uint32_t sum = 0;
+
+	for (unsigned int i = skip; i < skip + used; i++) {
+		sum += codes[i];
+	}
+	return (uint16_t)((sum + used / 2) / used);
+}

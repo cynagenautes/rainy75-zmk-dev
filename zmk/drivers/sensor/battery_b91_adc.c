@@ -9,6 +9,10 @@
  *
  * SAR ADC register sequences from TLSR9511B datasheet Section 11 + SDK.
  * Analog registers accessed via serial interface (not memory-mapped).
+ * The setup follows the HAL's adc_gpio_sample_init() (hal_telink
+ * tlsr9/drivers/B91/adc.c) step by step, which is also what the stock
+ * firmware runs for PD1 (Vref 1.2 V, prescale 1/4); only the sample rate
+ * differs (48 kHz here, 96 kHz there).
  *
  * Vref and offset come from the chip's factory calibration in flash
  * (calibration sector + 0xC0, 0xFE0C0 on 1 MB), decoded as Telink's SDK does
@@ -48,6 +52,16 @@ LOG_MODULE_REGISTER(bat_b91_adc, LOG_LEVEL_INF);
 
 /* Digital reset register 3 (B91 soc.h: reg_rst3 = 0x1401e3, BIT(6) = SARADC) */
 #define REG_RST3        0x801401E3UL
+
+/* GPIO group registers (hal gpio_reg.h): one byte each at base + offset.
+ * The input enable of PD is an analog register (areg_gpio_pd_ie). */
+#define GPIO_PB_BASE    0x80140308UL
+#define GPIO_PD_BASE    0x80140318UL
+#define GPIO_REG_IE     1
+#define GPIO_REG_OEN    2   /* 1 = output off */
+#define GPIO_REG_OUT    3
+#define GPIO_REG_FUNC   6   /* 1 = GPIO function */
+#define ANA_GPIO_PD_IE  0xC0
 
 static void ana_wait(void)
 {
@@ -93,7 +107,46 @@ static void ana_write(uint8_t addr, uint8_t data)
  * SAR ADC initialization (datasheet Section 11.4)
  * ======================================================================== */
 
-static void adc_init(void)
+/* The ADC input pin as the HAL's adc_pin_config(ADC_GPIO_MODE) sets it: GPIO
+ * function, digital input off, output off, level low. Without this the pin
+ * keeps its reset state (Zephyr does not run the HAL's gpio_init()), and a
+ * digital input left on at a mid-rail voltage can leak and shift the reading.
+ * Channels (HAL adc_input_pin_def_e): 1..8 = PB0..PB7, 9..10 = PD0..PD1;
+ * the others (temperature sensor, VBAT) have no pin. */
+static void adc_pin_config(uint8_t channel)
+{
+	mem_addr_t base;
+	uint8_t bit;
+	bool pd;
+
+	if (channel >= 1 && channel <= 8) {
+		base = GPIO_PB_BASE;
+		bit = BIT(channel - 1);
+		pd = false;
+	} else if (channel == 9 || channel == 10) {
+		base = GPIO_PD_BASE;
+		bit = BIT(channel - 9);
+		pd = true;
+	} else {
+		return;
+	}
+
+	unsigned int key = irq_lock();
+
+	sys_write8(sys_read8(base + GPIO_REG_FUNC) | bit, base + GPIO_REG_FUNC);
+	if (!pd) {
+		sys_write8(sys_read8(base + GPIO_REG_IE) & ~bit, base + GPIO_REG_IE);
+	}
+	sys_write8(sys_read8(base + GPIO_REG_OEN) | bit, base + GPIO_REG_OEN);
+	sys_write8(sys_read8(base + GPIO_REG_OUT) & ~bit, base + GPIO_REG_OUT);
+	irq_unlock(key);
+
+	if (pd) {
+		ana_write(ANA_GPIO_PD_IE, ana_read(ANA_GPIO_PD_IE) & ~bit);
+	}
+}
+
+static void adc_init(uint8_t channel)
 {
 	/* Power off ADC */
 	ana_write(0xFC, ana_read(0xFC) | BIT(5));
@@ -110,8 +163,10 @@ static void adc_init(void)
 	/* Clock divider: 24MHz/(5+1) = 4 MHz ADC clock */
 	ana_write(0xF4, 5);
 
-	/* Vref = 1.2V */
+	/* Vref = 1.2V, with its bias current trim (HAL adc_set_ref_voltage():
+	 * Vref buffer 150 %, comparator preamp 100 %, bits[5:0] = 0x3D) */
 	ana_write(0xEA, 0x02);
+	ana_write(0xFA, (ana_read(0xFA) & 0xC0) | 0x3D);
 
 	/* Prescale 1/4 (bits[7:6] = 0x02) */
 	ana_write(0xFA, (ana_read(0xFA) & 0x3F) | (0x02 << 6));
@@ -131,6 +186,12 @@ static void adc_init(void)
 
 	/* Enable Misc channel, max state index = 2 */
 	ana_write(0xF2, BIT(2) | (0x02 << 4));
+
+	/* VBAT divider off (bits[3:2] = 0): the divider is external */
+	ana_write(0xF9, ana_read(0xF9) & ~0x0C);
+
+	/* The input pin as an analog input */
+	adc_pin_config(channel);
 
 	/* Power on ADC */
 	ana_write(0xFC, ana_read(0xFC) & ~BIT(5));
@@ -180,14 +241,15 @@ static void adc_calib_load(void)
 		adc_cal.vref_mv, adc_cal.offset_mv);
 }
 
-static int adc_read_channel(uint8_t channel_code)
+/* Samples per reading and the gap between them. The HAL asks for more than
+ * two sample periods between two reads (48 kHz: 2 x 20.8 us). The stock
+ * firmware takes 8 samples, 21 us apart at 96 kHz, and sorts them. */
+#define ADC_SAMPLES       8
+#define ADC_SAMPLE_GAP_US 50
+
+/* One raw 13-bit code; a negative value (bit 13 = sign) counts as 0. */
+static uint16_t adc_read_code(void)
 {
-	/* Set input: positive = channel, negative = GND (0xF) */
-	ana_write(0xEB, (channel_code << 4) | 0x0F);
-
-	/* Wait for settling + conversion */
-	k_busy_wait(200);
-
 	/* Lock ADC output register */
 	ana_write(0xF3, ana_read(0xF3) | BIT(0));
 
@@ -197,16 +259,31 @@ static int adc_read_channel(uint8_t channel_code)
 	/* Unlock */
 	ana_write(0xF3, ana_read(0xF3) & ~BIT(0));
 
-	/* Discard negative values (bit13 = sign) */
-	if (code & BIT(13)) {
-		return 0;
-	}
-	code &= 0x1FFF;
+	return (code & BIT(13)) ? 0 : (code & 0x1FFF);
+}
 
-	/* Convert to millivolts: mv = (code x prescale x Vref) >> 13 + offset,
-	 * prescale = 4 (1/4 scaling), Vref and offset from the chip's
-	 * calibration (1175 mV, 0 without one). */
-	return b91_adc_code_to_mv(code, &adc_cal);
+static int adc_read_channel(uint8_t channel_code)
+{
+	uint16_t codes[ADC_SAMPLES];
+
+	/* Set input: positive = channel, negative = GND (0xF) */
+	ana_write(0xEB, (channel_code << 4) | 0x0F);
+
+	/* Wait for settling + conversion */
+	k_busy_wait(200);
+
+	for (int i = 0; i < ADC_SAMPLES; i++) {
+		if (i > 0) {
+			k_busy_wait(ADC_SAMPLE_GAP_US);
+		}
+		codes[i] = adc_read_code();
+	}
+
+	/* Sorted, mean of the middle four, then to millivolts:
+	 * mv = (code x prescale x Vref) >> 13 + offset, prescale = 4 (1/4
+	 * scaling), Vref and offset from the chip's calibration (1175 mV, 0
+	 * without one). */
+	return b91_adc_code_to_mv(b91_adc_filter(codes, ADC_SAMPLES), &adc_cal);
 }
 
 /* ========================================================================
@@ -226,6 +303,8 @@ struct b91_battery_data {
 	int state_of_charge;
 };
 
+static K_MUTEX_DEFINE(adc_lock);
+
 static int b91_battery_sample_fetch(const struct device *dev,
 				    enum sensor_channel chan)
 {
@@ -237,6 +316,11 @@ static int b91_battery_sample_fetch(const struct device *dev,
 	    chan != SENSOR_CHAN_GAUGE_STATE_OF_CHARGE) {
 		return -ENOTSUP;
 	}
+
+	/* One reader at a time: ZMK's battery work (system work queue) and the
+	 * mcumgr statistics (group 66 "mv", mcumgr thread) both fetch, and the
+	 * lock / read / unlock sequence of a sample must not interleave. */
+	k_mutex_lock(&adc_lock, K_FOREVER);
 
 	int pin_mv = adc_read_channel(cfg->adc_channel);
 
@@ -253,6 +337,7 @@ static int b91_battery_sample_fetch(const struct device *dev,
 	}
 
 	LOG_DBG("Battery: %d mV (%d%%)", data->voltage_mv, data->state_of_charge);
+	k_mutex_unlock(&adc_lock);
 	return 0;
 }
 
@@ -281,7 +366,7 @@ static int b91_battery_init(const struct device *dev)
 	const struct b91_battery_config *cfg = dev->config;
 
 	adc_calib_load();
-	adc_init();
+	adc_init(cfg->adc_channel);
 
 	LOG_INF("Battery sensor: ADC ch 0x%x, divider %d/%d, range %d-%d mV",
 		cfg->adc_channel, cfg->div_num, cfg->div_den,

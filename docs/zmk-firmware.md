@@ -919,6 +919,8 @@ SAR ADC battery voltage sensor (`CONFIG_BATTERY_B91_ADC`):
 - Channels: `GAUGE_VOLTAGE` (millivolts) + `GAUGE_STATE_OF_CHARGE` (percentage)
 - DT-configured: ADC channel mux, voltage divider ratio, full/empty thresholds
 - Linear SoC calculation between empty and full voltage
+- Setup as the HAL's `adc_gpio_sample_init()` (`hal_telink` `tlsr9/drivers/B91/adc.c`), which the stock firmware also runs for PD1 (seen in the disassembly of the stock V0116 image): SAR ADC reset through `reg_rst3` (`0x801401E3`, bit 6), Vref 1.2 V with its bias current trim (analog `0xFA` bits 5..0 = `0x3D`), prescale 1/4, VBAT divider off, and the input pin as an analog input (GPIO function, digital input off, output off). Only the sample rate differs: 48 kHz here, 96 kHz in the stock firmware
+- One reading is 8 samples, sorted, mean of the middle four (`b91_adc_filter()`), as the stock firmware samples. A mutex keeps the two readers apart (ZMK's battery work and the mcumgr statistics, group 66 `mv`)
 - Per-chip ADC calibration: at init the driver reads the 7 bytes Telink factory-writes at flash `0xFE0C0` (calibration sector `0xFE000` + `0xC0`) and decodes them as the SDK's `user_calib_adc_vref()` does (`zmk/drivers/sensor/b91_adc_calib.c`, host tests in `tests/run_host_tests.sh`):
   - two-point: Vref = byte 6 * 256 + byte 5 + 1000 mV, offset = byte 4 - 20 mV
   - else one-point: Vref = 920 + byte 0 + byte 1 mV

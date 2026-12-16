@@ -113,6 +113,27 @@ static void test_code_to_mv(void)
 	CHECK(b91_adc_code_to_mv(1, &neg) == 0);
 }
 
+/* 8 samples: sorted, mean of the 3rd to the 6th; outliers do not count. */
+static void test_filter(void)
+{
+	uint16_t same[8] = {3700, 3700, 3700, 3700, 3700, 3700, 3700, 3700};
+	uint16_t outl[8] = {3700, 0, 3702, 8191, 3698, 3701, 3699, 0};
+	uint16_t rnd[8] = {10, 11, 12, 13, 14, 15, 16, 17};   /* middle 12..15: 13.5 -> 14 */
+	uint16_t three[3] = {30, 10, 20};
+	uint16_t one[1] = {1234};
+	uint16_t four[4] = {4, 100, 2, 3};                    /* middle 3, 4 -> 3.5 -> 4 */
+
+	CHECK(b91_adc_filter(same, 8) == 3700);
+	/* sorted: 0 0 3698 3699 3700 3701 3702 8191 -> (3698+3699+3700+3701)/4 */
+	CHECK(b91_adc_filter(outl, 8) == 3700);
+	CHECK(outl[0] == 0 && outl[7] == 8191);
+	CHECK(b91_adc_filter(rnd, 8) == 14);
+	CHECK(b91_adc_filter(three, 3) == 20);
+	CHECK(b91_adc_filter(one, 1) == 1234);
+	CHECK(b91_adc_filter(four, 4) == 4);
+	CHECK(b91_adc_filter(one, 0) == 0);
+}
+
 int main(void)
 {
 	test_erased();
@@ -122,6 +143,7 @@ int main(void)
 	test_two_point_absent();
 	test_one_point();
 	test_code_to_mv();
+	test_filter();
 	if (failed) {
 		printf("%d check(s) failed\n", failed);
 		return 1;

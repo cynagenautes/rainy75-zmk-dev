@@ -135,7 +135,8 @@ static inline void diag_gpio_pulse(void) {}
 /* PD output register: SWS-readable stage marker that is NEVER frozen.
  * PD2-PD6 are inputs (OEN=1) so writing output data has no pin effect.
  * PD7 is the diagnostic heartbeat pin (separate from kscan).
- * PD0-PD1 are unused.
+ * PD0 is unused, PD1 is the battery ADC input (output off, see
+ * drivers/sensor/battery_b91_adc.c).
  * Read: bdt B91 rc 0x14031B -s 1 */
 #define DIAG_PD_OUT 0x8014031BUL
 

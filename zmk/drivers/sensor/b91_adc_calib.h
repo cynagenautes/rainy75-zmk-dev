@@ -49,4 +49,11 @@ struct b91_adc_calib b91_adc_calib_decode(const uint8_t b[B91_ADC_CALIB_LEN]);
  * adc_calculate_voltage()). */
 int b91_adc_code_to_mv(uint16_t code, const struct b91_adc_calib *cal);
 
+/* One reading from n raw codes (n >= 1): sorts codes[] in place and returns
+ * the mean of the middle half (n = 8: the 3rd to the 6th), so single outliers
+ * on either side do not count. The stock firmware takes 8 samples and sorts
+ * them the same way; the middle-four mean is the Telink SDK samples' rule.
+ * With n < 4 it is the mean of all. */
+uint16_t b91_adc_filter(uint16_t *codes, unsigned int n);
+
 #endif /* B91_ADC_CALIB_H */
